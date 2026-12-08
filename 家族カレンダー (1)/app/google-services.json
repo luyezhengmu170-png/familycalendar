@@ -12,7 +12,20 @@
           "package_name": "com.aistudio.familycalendar.kmxqpz"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1083365685685-160ivsm5mfvf8qkcscb6o9u42srfapch.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.familycalendar.kmxqpz",
+            "certificate_hash": "bdc273db4754e23deb1e52303b64c78cfa233d7c"
+          }
+        },
+        {
+          "client_id": "1083365685685-gmflldvss8qodd1ga6vqmv7tt5ssa741.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBi35ecidJYTjCK5WmEadL8BdcmQ8J6qMw"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1083365685685-gmflldvss8qodd1ga6vqmv7tt5ssa741.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
