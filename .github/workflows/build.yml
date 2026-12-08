@@ -89,6 +89,13 @@ jobs:
           fi
           echo "Secrets Gradle Plugin input files are ready."
 
+      - name: Restore persistent CI debug keystore
+        id: debug-keystore-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: 家族カレンダー (1)/debug.keystore
+          key: family-calendar-debug-keystore-v1
+
       - name: Create CI debug keystore
         shell: bash
         run: |
@@ -113,6 +120,13 @@ jobs:
 
           test -s "$KEYSTORE"
           keytool -list -v -keystore "$KEYSTORE" -storepass android -alias androiddebugkey
+      - name: Save CI debug keystore
+        if: always() && steps.debug-keystore-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: 家族カレンダー (1)/debug.keystore
+          key: family-calendar-debug-keystore-v1
+
       - name: Build debug APK
         shell: bash
         run: |
