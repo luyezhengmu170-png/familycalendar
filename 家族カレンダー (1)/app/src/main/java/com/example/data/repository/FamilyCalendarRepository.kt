@@ -441,6 +441,31 @@ class FamilyCalendarRepository(
     val uid = requireUserId()
     val userRef = db.collection("users").document(uid)
     val userSnap = userRef.get().await()
+    require(userSnap.exists()) { "ユーザー情報が見つかりません。いったんログインし直してください。" }
+
+    val familyRef = db.collection("families").document(familyId)
+    val familySnap = familyRef.get().await()
+    require(familySnap.exists()) { "選択したカレンダーが見つかりません。一覧を更新してください。" }
+    val memberRef = familyRef.collection("members").document(uid)
+    val memberSnap = memberRef.get().await()
+    require(memberSnap.exists()) { "このカレンダーへの参加が確認できません。招待の承認状況を確認してください。" }
+
+    val memberUids = familySnap.get("memberUids") as? List<*>
+    require(memberUids?.contains(uid) == true) {
+      "このカレンダーのメンバー情報が一致しません。管理者に確認してください。"
+    }
+
+    val cleanName = userSnap.getString("displayName")?.takeIf { it.isNotBlank() }?.take(40)
+    val cleanColor = userSnap.getString("colorHex")?.takeIf { it.matches(Regex("^#[0-9A-Fa-f]{6}$")) }
+    val cleanSymbol = userSnap.getString("avatarSymbol")?.takeIf { it.isNotBlank() }?.take(8)
+    val cleanImage = userSnap.getString("avatarImageBase64")?.take(65_000)
+    val syncMap = mutableMapOf<String, Any>("updatedAt" to FieldValue.serverTimestamp())
+    if (cleanName != null) syncMap["displayName"] = cleanName
+    if (cleanColor != null) syncMap["colorHex"] = cleanColor
+    if (cleanSymbol != null) syncMap["avatarSymbol"] = cleanSymbol
+    if (cleanImage != null) syncMap["avatarImageBase64"] = cleanImage
+    if (syncMap.size > 1) memberRef.update(syncMap).await()
+
     userRef.update(
       mapOf(
         "activeFamilyId" to familyId,
@@ -449,28 +474,10 @@ class FamilyCalendarRepository(
         "updatedAt" to FieldValue.serverTimestamp(),
       )
     ).await()
-
-    val memberRef = db.collection("families").document(familyId)
-      .collection("members").document(uid)
-    val memberSnap = memberRef.get().await()
-    if (memberSnap.exists() && userSnap.exists()) {
-      val cleanName = userSnap.getString("displayName")?.takeIf { it.isNotBlank() }?.take(40)
-      val cleanColor = userSnap.getString("colorHex")?.takeIf { it.matches(Regex("^#[0-9A-Fa-f]{6}$")) }
-      val cleanSymbol = userSnap.getString("avatarSymbol")?.takeIf { it.isNotBlank() }?.take(8)
-      val cleanImage = userSnap.getString("avatarImageBase64")?.take(65_000)
-      val syncMap = mutableMapOf<String, Any>("updatedAt" to FieldValue.serverTimestamp())
-      if (cleanName != null) syncMap["displayName"] = cleanName
-      if (cleanColor != null) syncMap["colorHex"] = cleanColor
-      if (cleanSymbol != null) syncMap["avatarSymbol"] = cleanSymbol
-      if (cleanImage != null) syncMap["avatarImageBase64"] = cleanImage
-      if (syncMap.size > 1) {
-        memberRef.update(syncMap).await()
-      }
-    }
     Unit
   }.onFailure { e ->
     if (e is CancellationException) throw e
-    handleFirestoreError(e, OperationType.UPDATE, "users/${auth.currentUser?.uid}", auth)
+    handleFirestoreError(e, OperationType.UPDATE, "families/$familyId", auth)
   }
 
   suspend fun leaveActiveFamily(): Result<Unit> = runCatching {
