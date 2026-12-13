@@ -412,11 +412,16 @@ class FamilyCalendarViewModel(
     viewModelScope.launch {
       _isBusy.value = true
       _selectedMemberFilter.value = null
-      repository.activateJoinedFamily(familyId)
-        .onFailure { e ->
-          _actionMessage.value = e.localizedMessage ?: "カレンダーを開けませんでした"
-        }
-      _isBusy.value = false
+      try {
+        repository.activateJoinedFamily(familyId)
+          .onFailure { e ->
+            Log.w(TAG, "Failed to activate family calendar: $familyId", e)
+            _actionMessage.value = e.localizedMessage?.takeIf { it.isNotBlank() }
+              ?: "カレンダーを開けませんでした。通信状態を確認して、もう一度お試しください。"
+          }
+      } finally {
+        _isBusy.value = false
+      }
     }
   }
 
